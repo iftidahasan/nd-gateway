@@ -1,0 +1,87 @@
+openapi: 3.1.0
+info:
+  title: ERP Android Communication Gateway API
+  version: 1.0.0-draft
+  description: Draft contract. Production authentication and schemas require review.
+servers:
+  - url: https://gateway.example.com/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /devices/register:
+    post:
+      security: []
+      summary: Register a device using a one-time pairing code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pairing_code, device_name, device_uid]
+              properties:
+                pairing_code: { type: string }
+                device_name: { type: string }
+                device_uid: { type: string }
+                manufacturer: { type: string }
+                model: { type: string }
+                android_version: { type: string }
+                app_version: { type: string }
+      responses:
+        "201": { description: Device registered }
+        "400": { description: Invalid pairing request }
+  /devices/heartbeat:
+    post:
+      summary: Submit device health and SIM capability snapshot
+      responses:
+        "200": { description: Heartbeat accepted }
+  /commands/next:
+    get:
+      summary: Claim pending commands for the authenticated device
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+      responses:
+        "200": { description: Commands returned }
+  /commands/{id}/ack:
+    post:
+      summary: Acknowledge command claim
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Acknowledged }
+  /commands/{id}/result:
+    post:
+      summary: Submit command execution result
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Result recorded }
+  /events/incoming-sms:
+    post:
+      summary: Synchronize an incoming SMS event where Android policy permits
+      responses:
+        "202": { description: Event accepted }
+  /events/call:
+    post:
+      summary: Synchronize gateway call lifecycle event
+      responses:
+        "202": { description: Event accepted }
+  /devices/config:
+    get:
+      summary: Fetch device configuration
+      responses:
+        "200": { description: Configuration returned }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
